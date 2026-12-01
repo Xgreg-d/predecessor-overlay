@@ -3,380 +3,279 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Predecessor Stats · Split Actualizado</title>
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<title>Rango Predecessor</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    background: transparent;
-    font-family: 'Exo 2', sans-serif;
-    width: 450px;
-    overflow: hidden;
-    color: #e8e0d0;
-  }
-  #search-panel {
-    background: rgba(10, 14, 20, 0.92);
-    border: 1px solid rgba(180, 140, 60, 0.4);
-    border-radius: 12px;
-    padding: 14px 16px;
-    backdrop-filter: blur(16px);
-    box-shadow: 0 10px 40px rgba(0,0,0,0.8), inset 0 1px 0 rgba(180,140,60,0.15);
-    position: relative;
-  }
-  #search-panel::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, #b48c3c 20%, #e8c96a 50%, #b48c3c 80%, transparent);
-  }
-  .search-row { display: flex; gap: 8px; align-items: center; }
-  .game-logo {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 11px; font-weight: 700;
-    letter-spacing: 3px; text-transform: uppercase;
-    color: #b48c3c; margin-bottom: 10px; opacity: 0.9;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding-left: 36px;
-  }
-  input[type="text"] {
-    flex: 1;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(180,140,60,0.3);
-    border-radius: 4px;
-    padding: 9px 12px;
-    font-family: 'Exo 2', sans-serif;
-    font-size: 14px; color: #e8e0d0;
-    outline: none;
-  }
-  input[type="text"]::placeholder { color: rgba(232,224,208,0.3); }
-  input[type="text"]:focus {
-    border-color: #b48c3c;
-    background: rgba(255,255,255,0.08);
-    box-shadow: 0 0 0 2px rgba(180,140,60,0.15);
-  }
-  button {
-    background: rgba(180,140,60,0.15);
-    border: 1px solid rgba(180,140,60,0.5);
-    border-radius: 4px;
-    padding: 9px 14px;
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 12px; font-weight: 700;
-    letter-spacing: 1.5px; text-transform: uppercase;
-    color: #e8c96a; cursor: pointer;
-    transition: all 0.2s;
-    flex-shrink: 0;
-  }
-  button:hover {
-    background: rgba(180,140,60,0.25);
-    border-color: #b48c3c;
-  }
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
-  #status-msg { font-size: 11px; color: rgba(232,224,208,0.4); margin-top: 8px; min-height: 14px; }
-  #error-msg { display: none; padding: 10px 0 0; font-size: 12px; color: #e87a4a; text-align: center; letter-spacing: 0.5px; }
+  html, body { background: transparent; overflow: hidden; }
+  body { width: 520px; padding: 14px; font-family: 'Montserrat', sans-serif; color: #fff; }
 
-  .back-arrow {
-    width: 28px; height: 28px;
-    cursor: pointer;
-    transition: all 0.2s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    border-radius: 6px;
-    margin-right: -4px;
+  .card {
+    position: relative; width: 100%; height: 210px;
+    border-radius: 30px; overflow: hidden;
+    border: 2px solid rgba(255,255,255,.85);
+    box-shadow: 0 6px 18px rgba(0,0,0,.55);
   }
-  .back-arrow:hover { background: rgba(180,140,60,0.15); transform: scale(1.1); }
-  .back-arrow svg { width: 16px; height: 16px; fill: rgba(180,140,60,0.7); }
-  .back-arrow:hover svg { fill: #e8c96a; }
+  .screen { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .5s ease; }
+  .screen.active { opacity: 1; pointer-events: auto; }
 
-  #player-card {
-    display: none;
-    margin-top: 16px;
-    background: rgba(8,12,18,0.98);
-    border: 1px solid rgba(180,140,60,0.2);
-    border-radius: 10px;
-    overflow: hidden;
-    backdrop-filter: blur(14px);
+  /* ===== PANTALLA INICIO ===== */
+  #screen-search { background: radial-gradient(120% 90% at 20% 20%, #2b2b2b 0%, #111 55%, #1a1030 100%); }
+  #screen-search::before { /* anillo morado brillante */
+    content: ''; position: absolute; right: -70px; top: 18px; width: 150px; height: 150px; border-radius: 50%;
+    background: radial-gradient(circle, #000 0 38%, #e9c8ff 44%, #a24dff 56%, rgba(130,40,255,0) 72%);
+    filter: blur(2px); opacity: .9;
   }
-
-  .card-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px;
-    background: rgba(15, 20, 28, 0.92);
-    backdrop-filter: blur(14px);
-    border-bottom: 1.5px solid rgba(180,140,60,0.4);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+  #screen-search::after { /* resplandor inferior */
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 90px;
+    background: linear-gradient(180deg, transparent, rgba(110,60,220,.75));
   }
-
-  .player-name-wrapper {
-    flex: 1 1 280px;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
+  .search-inner { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 0 22px; }
+  .title { font-family: 'Orbitron', sans-serif; font-weight: 500; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .title::before, .title::after { content: '◆'; font-size: 10px; }
+  #uuid-input {
+    width: 100%; background: #1b1b1b; color: #fff; border: 2px solid #8a1fff; border-radius: 6px;
+    padding: 9px 10px; font: 700 12px 'Montserrat', sans-serif; letter-spacing: .5px; outline: none; text-transform: uppercase;
   }
-
-  .player-name {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 28px;
-    font-weight: 700;
-    color: #f0e8d0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: clip;
+  #uuid-input::placeholder { color: #5f5f5f; }
+  #uuid-input:focus { box-shadow: 0 0 10px rgba(138,31,255,.8); }
+  .go-btn, .back-btn {
+    width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer; color: #fff;
+    background: radial-gradient(circle, #8a1fff 0%, #6a10e0 60%, rgba(106,16,224,.0) 100%);
+    box-shadow: 0 0 14px 4px rgba(138,31,255,.75); display: flex; align-items: center; justify-content: center;
+    transition: transform .2s;
   }
+  .go-btn:hover, .back-btn:hover { transform: scale(1.12); }
+  .go-btn svg, .back-btn svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .back-btn { position: absolute; left: 14px; top: 11px; width: 26px; height: 26px; z-index: 5; box-shadow: 0 0 10px 3px rgba(138,31,255,.8); }
+  .back-btn svg { width: 14px; height: 14px; }
+  #error-msg { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 700; color: #ff8a8a; z-index: 3; min-height: 14px; }
 
-  .player-info {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    flex: 0 0 auto;
-    padding: 10px 14px;
-    background: rgba(180,140,60,0.12);
-    border: 1px solid rgba(180,140,60,0.35);
-    border-radius: 8px;
-    backdrop-filter: blur(10px);
-  }
+  /* ===== PANTALLA STATS ===== */
+  #screen-stats { background: linear-gradient(180deg, #000 0%, #000 38%, #0c0720 68%, #5a3fc4 100%); }
+  .stats-head { position: absolute; left: 46px; top: 12px; font-family: 'Orbitron', sans-serif; font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; display: flex; gap: 6px; align-items: center; }
+  .stats-head::before { content: '◆'; font-size: 8px; }
+  .player-name { position: absolute; left: 52px; top: 58px; width: 290px; font-weight: 800; font-size: 26px; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+  .bar { position: absolute; left: 36px; top: 112px; width: 250px; height: 7px; border-radius: 4px; background: #808080; }
+  .bar-fill { height: 100%; width: 0%; background: #ffee00; border-radius: 4px; transition: width .8s ease; position: relative; }
+  .bar-fill::after { content: ''; position: absolute; right: -6px; top: -3px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px rgba(0,0,0,.6); }
 
-  .rank-region {
-    font-size: 15px;
-    font-family: 'Rajdhani', sans-serif;
-    font-weight: 600;
-    color: #e8c96a;
-    letter-spacing: 0.3px;
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-  }
+  .rotator { position: absolute; left: 36px; top: 146px; width: 270px; height: 40px; }
+  .slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-weight: 700; font-size: 13px; text-transform: uppercase; white-space: nowrap;
+    opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+  .slide.active { opacity: 1; transform: translateY(0); }
+  .slide.single { justify-content: center; font-size: 17px; }
+  .slide .yellow { color: #ffee00; }
+  .slide .big { font-size: 13px; }
 
-  .vp-box {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-  }
-
-  .vp-value {
-    font-size: 24px;
-    font-family: 'Rajdhani', sans-serif;
-    font-weight: 700;
-    color: #e8c96a;
-    letter-spacing: 0.5px;
-  }
-
-  .vp-label {
-    font-size: 11px;
-    font-weight: 600;
-    color: rgba(232,224,208,0.7);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-
-  .info-separator {
-    font-size: 14px;
-    color: #b48c3c;
-    padding: 0 6px;
-  }
-
-  .region-text { color: #b48c3c; }
-
-  .divider {
-    height: 1.5px;
-    background: linear-gradient(90deg, transparent, rgba(180,140,60,0.3), transparent);
-    margin: 16px 0;
-  }
-
-  /* Sección de estado: Partidas no disponibles */
-  .status-section {
-    padding: 20px 14px;
-    text-align: center;
-    background: rgba(180,140,60,0.05);
-    border-top: 1px solid rgba(180,140,60,0.1);
-  }
-
-  .status-icon {
-    font-size: 48px;
-    color: #e8c96a;
-    margin-bottom: 8px;
-  }
-
-  .status-text {
-    font-size: 14px;
-    font-weight: 600;
-    color: #c8b898;
-  }
-
-  .status-subtext {
-    font-size: 12px;
-    color: rgba(232,224,208,0.4);
-    margin-top: 4px;
-  }
+  .emblem { position: absolute; right: 18px; top: 38px; width: 130px; height: 130px; }
+  .emblem svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
 </style>
 </head>
 <body>
+<div class="card">
 
-<div id="search-panel">
-  <div class="back-arrow" id="back-arrow">
-    <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+  <!-- ============ INICIO ============ -->
+  <div class="screen active" id="screen-search">
+    <div class="search-inner">
+      <div class="title">Rango Predecessor</div>
+      <input id="uuid-input" type="text" placeholder="INGRESA TU UUID DE PRED.GG..." autocomplete="off" spellcheck="false">
+      <button class="go-btn" id="go-btn" aria-label="Buscar">
+        <svg viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+    <div id="error-msg"></div>
   </div>
 
-  <div class="game-logo">⬡ Predecessor Stats</div>
-  <div class="search-row" id="search-row">
-    <input type="text" id="player-input" placeholder="UUID de pred.gg..." autocomplete="off" />
-    <button id="search-btn">Buscar</button>
-  </div>
-  <div id="status-msg"></div>
-  <div id="error-msg"></div>
+  <!-- ============ STATS ============ -->
+  <div class="screen" id="screen-stats">
+    <button class="back-btn" id="back-btn" aria-label="Volver">
+      <svg viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="stats-head">Rango Predecessor</div>
+    <div class="player-name" id="p-name">—</div>
+    <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
 
-  <div id="player-card">
-    <div class="card-header">
-      <div class="player-name-wrapper">
-        <div class="player-name" id="display-name">—</div>
-      </div>
-      
-      <div class="player-info">
-        <div class="rank-region">
-          <span id="display-rank">—</span>
-          <span class="info-separator">|</span>
-          <span id="display-region" class="region-text">—</span>
-        </div>
-        <div class="vp-box">
-          <span id="display-vp" class="vp-value">—</span>
-          <span class="vp-label">Puntos</span>
-        </div>
-      </div>
+    <div class="rotator" id="rotator">
+      <div class="slide active" id="sl-winrate"></div>
+      <div class="slide" id="sl-rank"></div>
+      <div class="slide" id="sl-season"></div>
+      <div class="slide single" id="sl-region"></div>
     </div>
 
-    
+    <div class="emblem" id="emblem"></div>
   </div>
 </div>
 
 <script>
-const WORKER_URL = 'https://pred-proxy.wuicho395.workers.dev';
-const $ = id => document.getElementById(id);
-
-let currentIntervalId = null;
-
-async function apiGet(path) {
-  const res = await fetch(WORKER_URL + path, { headers: { 'Accept': 'application/json' } });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
-}
-
-async function loadStats(uuid) {
-  try {
-    // ✅ Solo solicitamos stats (ya que /matches falla)
-    const statsRes = await apiGet(`/stats?uuid=${uuid}`);
-
-    const player = statsRes?.data?.player;
-    if (!player) throw new Error('Jugador no encontrado');
-
-    const name = player.name || 'Desconocido';
-    const region = (player.favRegion || '—')
-      .replace('NA', 'NA').replace('NA_EAST', 'NA East')
-      .replace('NA_WEST', 'NA West').replace('EUROPE', 'Europe')
-      .replace('OCE', 'Oceania').replace('SA', 'Latam');
-
-    const lastRating = player.ratings?.[player.ratings.length - 1] || {};
-    const rank = lastRating.rank?.name || lastRating.rank?.tierName || '—';
-    const vp = lastRating.points || 0;
-
-    $('display-name').textContent = name;
-    $('display-rank').textContent = rank;
-    $('display-region').textContent = region;
-    $('display-vp').textContent = vp.toLocaleString();
-
-    localStorage.setItem('lastUUID', uuid);
-
-  } catch (e) {
-    console.warn("Error:", e);
-  }
-}
-
-async function searchPlayer() {
-  const input = $('player-input').value.trim();
-  if (!input) return;
-
-  try {
-    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input);
-    if (!isUUID) throw new Error('Solo se permite UUID. Copia tu UUID de pred.gg.');
-
-    const uuid = input;
-
-    if (currentIntervalId) {
-      clearInterval(currentIntervalId);
-      currentIntervalId = null;
-    }
-
-    await loadStats(uuid);
-    localStorage.setItem('lastUUID', uuid);
-    
-    $('search-row').style.display = 'none';
-    $('player-card').style.display = 'block';
-
-    currentIntervalId = setInterval(() => {
-      if ($('player-card').style.display === 'none') {
-        clearInterval(currentIntervalId);
-        currentIntervalId = null;
-        return;
-      }
-      loadStats(uuid);
-    }, 30 * 60 * 1000); // 30 minutos
-
-  } catch (e) {
-    $('error-msg').textContent = '✕ ' + e.message.slice(0, 100);
-    $('error-msg').style.display = 'block';
-  }
-}
-
-function resetSearch() {
-  if (currentIntervalId) {
-    clearInterval(currentIntervalId);
-    currentIntervalId = null;
-  }
-
-  $('player-card').style.display = 'none';
-  $('search-row').style.display = 'flex';
-  $('player-input').value = '';
-  $('player-input').focus();
-  $('error-msg').style.display = 'none';
-  $('status-msg').textContent = '';
-}
-
-window.onload = () => {
-  if (currentIntervalId) {
-    clearInterval(currentIntervalId);
-    currentIntervalId = null;
-  }
-
-  const savedUUID = localStorage.getItem('lastUUID');
-  
-  if (savedUUID && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(savedUUID)) {
-    $('search-row').style.display = 'none';
-    $('player-card').style.display = 'block';
-    loadStats(savedUUID);
-    
-    currentIntervalId = setInterval(() => {
-      if ($('player-card').style.display === 'none') {
-        clearInterval(currentIntervalId);
-        currentIntervalId = null;
-        return;
-      }
-      loadStats(savedUUID);
-    }, 30 * 60 * 1000); // 30 minutos
-  }
+/* ============================================================
+   CONFIGURACIÓN  ← EDITA AQUÍ
+   ============================================================ */
+const CONFIG = {
+  WORKER_URL: 'https://TU-WORKER.workers.dev',  // ← tu worker (el mismo que usabas antes)
+  ROTATE_MS: 20000,                              // cambia de dato cada 20 s
+  REFRESH_MS: 30 * 60 * 1000,                    // recarga datos de la API cada 30 min
+  SEASON_LABEL: '',                              // ej: 'SEASON 1 - SPLIT 6' (vacío = automático)
 };
 
-document.getElementById('search-btn').onclick = searchPlayer;
-document.getElementById('player-input').addEventListener('keydown', e => {
-  if (e.key === 'Enter') searchPlayer();
-});
-document.getElementById('back-arrow').onclick = resetSearch;
-</script>
+/* Rangos: color del emblema + VP aproximados para la barra (ajústalos si cambian) */
+const TIERS = {
+  BRONZE:   { letter: 'B', c1: '#e0a060', c2: '#8a4b1a', min: 0,    max: 1000 },
+  SILVER:   { letter: 'S', c1: '#e8e8e8', c2: '#8a8f99', min: 1000, max: 2000 },
+  GOLD:     { letter: 'G', c1: '#ffe27a', c2: '#b8860b', min: 2000, max: 3000 },
+  PLATINUM: { letter: 'P', c1: '#8ff0e0', c2: '#2a9d8f', min: 3000, max: 4000 },
+  DIAMOND:  { letter: 'D', c1: '#9fdcff', c2: '#2b7bd0', min: 4000, max: 5000 },
+  PARAGON:  { letter: 'P', c1: '#e8ee2a', c2: '#6f7a00', min: 0,    max: 3200 },
+};
 
+const $ = id => document.getElementById(id);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+let rotateTimer = null, refreshTimer = null, slideIdx = 0;
+
+/* ---------- Emblema SVG ---------- */
+function emblemSVG(tier) {
+  const t = TIERS[tier] || TIERS.PARAGON;
+  return `<svg viewBox="0 0 130 130">
+    <defs>
+      <radialGradient id="eg" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="${t.c1}"/><stop offset="1" stop-color="${t.c2}"/></radialGradient>
+      <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f4f6"/><stop offset=".5" stop-color="#9aa0aa"/><stop offset="1" stop-color="#e2e4ea"/></linearGradient>
+    </defs>
+    <polygon points="65,6 122,100 8,100" fill="none" stroke="#d4a53a" stroke-width="3" stroke-dasharray="4 3" opacity=".9"/>
+    <polygon points="65,120 8,28 122,28" fill="none" stroke="#d4a53a" stroke-width="3" stroke-dasharray="4 3" opacity=".9"/>
+    <polygon points="65,12 118,35 118,92 65,122 12,92 12,35" fill="url(#mg)" stroke="#6d727c" stroke-width="2"/>
+    <circle cx="65" cy="66" r="38" fill="url(#eg)" stroke="#c9ccd3" stroke-width="4"/>
+    <text x="65" y="80" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="46" fill="#fff" stroke="rgba(0,0,0,.25)" stroke-width="1">${t.letter}</text>
+  </svg>`;
+}
+
+/* ---------- Extracción tolerante de datos de la API ---------- */
+function normalizeTier(raw) {
+  const s = String(raw || '').toUpperCase();
+  for (const k of Object.keys(TIERS)) if (s.includes(k)) return k;
+  if (s.includes('GOLDEN')) return 'GOLD';
+  return 'PARAGON';
+}
+function regionLabel(r) {
+  const s = String(r || '').toUpperCase();
+  if (!s) return '—';
+  if (s.includes('NA')) return 'NA';
+  if (s.includes('EU')) return 'EU';
+  if (s.includes('OCE')) return 'OCE';
+  if (s.includes('SA') || s.includes('LATAM')) return 'LATAM';
+  if (s.includes('ASIA')) return 'ASIA';
+  return s;
+}
+function extract(res) {
+  const p = res?.data?.player;
+  if (!p) throw new Error('Jugador no encontrado');
+
+  const rankObj = p.ratings?.rank || {};
+  const tier = normalizeTier(rankObj.name || rankObj.tierName || rankObj.tier);
+  const vp = Number(p.ratings?.points ?? p.points ?? 0);
+
+  // Partidas / victorias: usa totales si existen, si no calcula con el historial
+  const hist = p.matchHistory?.results || [];
+  let wins = p.stats?.wins ?? p.wins;
+  let total = p.stats?.matchesPlayed ?? p.matchesPlayed ?? p.matchHistory?.totalCount;
+  if (wins == null || total == null) {
+    total = hist.length;
+    wins = hist.filter(m => m.winningTeam?.winner || m.won).length;
+  }
+  wins = Number(wins) || 0; total = Number(total) || 0;
+  const losses = Math.max(0, total - wins);
+  const winrate = total ? Math.round(wins / total * 100) : 0;
+
+  const season = CONFIG.SEASON_LABEL ||
+    (p.ratings?.season?.name || p.season?.name || '').toString().toUpperCase() || 'SEASON —';
+
+  return {
+    name: p.name || 'DESCONOCIDO',
+    tier, vp, wins, losses, total, winrate, season,
+    region: regionLabel(p.favRegion || p.region),
+    low: Number(rankObj.minPoints ?? NaN), high: Number(rankObj.maxPoints ?? NaN),
+  };
+}
+
+/* ---------- Pintar ---------- */
+function render(d) {
+  $('p-name').textContent = d.name;
+  $('emblem').innerHTML = emblemSVG(d.tier);
+
+  const t = TIERS[d.tier] || TIERS.PARAGON;
+  const lo = isNaN(d.low) ? t.min : d.low, hi = isNaN(d.high) ? t.max : d.high;
+  const pct = Math.max(4, Math.min(100, ((d.vp - lo) / Math.max(1, hi - lo)) * 100));
+  $('bar-fill').style.width = pct + '%';
+
+  $('sl-winrate').innerHTML = `<span>${d.winrate}% Winrate</span><span>${d.wins}W - ${d.losses}L</span>`;
+  $('sl-rank').innerHTML    = `<span class="yellow">${d.tier}</span><span>${d.vp.toLocaleString()} VP</span>`;
+  $('sl-season').innerHTML  = `<span>${d.season}</span><span>${d.total} Partidas</span>`;
+  $('sl-region').innerHTML  = `<span>Región ${d.region}</span>`;
+}
+
+/* ---------- Rotación cada 20 s ---------- */
+function startRotation() {
+  clearInterval(rotateTimer);
+  const slides = [...document.querySelectorAll('.slide')];
+  slideIdx = 0;
+  slides.forEach((s, i) => s.classList.toggle('active', i === 0));
+  rotateTimer = setInterval(() => {
+    slides[slideIdx].classList.remove('active');
+    slideIdx = (slideIdx + 1) % slides.length;
+    slides[slideIdx].classList.add('active');
+  }, CONFIG.ROTATE_MS);
+}
+
+/* ---------- API ---------- */
+async function fetchStats(uuid) {
+  const r = await fetch(CONFIG.WORKER_URL + '/stats?uuid=' + uuid, { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return extract(await r.json());
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+}
+function showError(msg) { $('error-msg').textContent = msg ? '✕ ' + msg : ''; }
+
+async function openPlayer(uuid) {
+  showError('');
+  try {
+    render(await fetchStats(uuid));
+    localStorage.setItem('lastUUID', uuid);
+    showScreen('screen-stats');
+    startRotation();
+    clearInterval(refreshTimer);
+    refreshTimer = setInterval(async () => {
+      try { render(await fetchStats(uuid)); } catch (e) { console.warn(e); }
+    }, CONFIG.REFRESH_MS);
+  } catch (e) {
+    showScreen('screen-search');
+    showError(e.message.slice(0, 60));
+  }
+}
+
+function goBack() {
+  clearInterval(rotateTimer); clearInterval(refreshTimer);
+  localStorage.removeItem('lastUUID');
+  $('uuid-input').value = '';
+  showError('');
+  showScreen('screen-search');
+}
+
+function submit() {
+  const uuid = $('uuid-input').value.trim();
+  if (!UUID_RE.test(uuid)) return showError('UUID inválido (formato 8-4-4-4-12)');
+  openPlayer(uuid);
+}
+
+$('go-btn').onclick = submit;
+$('uuid-input').addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+$('back-btn').onclick = goBack;
+
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('lastUUID');
+  if (saved && UUID_RE.test(saved)) openPlayer(saved);
+});
+</script>
 </body>
 </html>
