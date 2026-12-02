@@ -495,7 +495,7 @@ function extract(res) {
   return {
     name: p.name || 'DESCONOCIDO',
     tier, vp, wins, losses, total, winrate,
-    season: (CONFIG.SEASON_LABEL || 'SEASON1 - SPLIT 5').toUpperCase(),
+    season: (CONFIG.SEASON_LABEL || 'SEASON 1 - SPLIT 5').toUpperCase(),
     region: regionLabel(p.favRegion),
     low: Number(rankObj.minPoints ?? NaN), high: Number(rankObj.maxPoints ?? NaN),
   };
