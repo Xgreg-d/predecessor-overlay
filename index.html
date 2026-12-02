@@ -407,7 +407,7 @@ const CONFIG = {
   WORKER_URL: 'https://pred-proxy.wuicho395.workers.dev',
   ROTATE_MS: 20000,                              // cambia de dato cada 20 s
   REFRESH_MS: 30 * 60 * 1000,
-  SEASON_LABEL: '',                              // ej: 'SEASON 3' (pred.gg no entrega el nombre en esta query)
+  SEASON_LABEL: '',                              // vacío = usa el nombre del split que manda pred.gg
 };
 
 /* Emblemas asignados con las imágenes provistas en el DataStore */
@@ -473,31 +473,41 @@ function regionLabel(r) {
 // Si pred.gg devuelve una lista, toma el primer elemento válido
 const pick = v => Array.isArray(v) ? v.find(Boolean) : v;
 
+// "Season 1 - Split 6"  ->  "S1 SPLIT 6"  (cabe mejor en la tarjeta)
+function shortSeason(name) {
+  return String(name || '').trim().toUpperCase()
+    .replace(/SEASON\s*/, 'S').replace(/\s*-\s*SPLIT\s*/, ' SPLIT ');
+}
+
 function extract(res) {
   console.log('[pred.gg] respuesta cruda:', res);   // útil para depurar (F12)
 
   const p = res?.data?.player;
   if (!p) throw new Error(res?.errors?.[0]?.message || 'Jugador no encontrado');
 
-  // ---- Rango y VP (ratings puede venir como objeto o como lista) ----
-  const rating  = pick(p.ratings) || {};
+  // ---- Rango y VP del split vigente (el worker lo elige y lo manda en "current") ----
+  const rating  = res.current
+    || (Array.isArray(p.ratings) ? p.ratings[p.ratings.length - 1] : p.ratings) || {};
   const rankObj = rating.rank || {};
   const tier = normalizeTier(`${rankObj.tierName || ''} ${rankObj.name || ''}`);
+  const division = (String(rankObj.name || '').match(/\b(IV|V|I{1,3})\s*$/) || [''])[0];
   const vp   = Math.round(Number(rating.points) || 0);
 
-  // ---- Partidas / victorias (viene en generalStatistic.result) ----
-  const g      = pick(p.generalStatistic?.result) || {};
-  const wins   = Number(g.matchesWon)    || 0;
-  const total  = Number(g.matchesPlayed) || 0;
-  const losses = Math.max(0, total - wins);
-  const winrate = total ? Math.round(wins / total * 100) : 0;
+  // ---- Partidas / victorias ----
+  const g        = pick(p.generalStatistic?.result);
+  const hasStats = !!g;
+  const wins     = Number(g?.matchesWon)    || 0;
+  const total    = Number(g?.matchesPlayed) || 0;
+  const losses   = Math.max(0, total - wins);
+  const winrate  = total ? Math.round(wins / total * 100) : 0;
 
   return {
     name: p.name || 'DESCONOCIDO',
-    tier, vp, wins, losses, total, winrate,
-    season: (CONFIG.SEASON_LABEL || 'SEASON 1 - SPLIT 5').toUpperCase(),
+    tier, division, vp, hasStats, wins, losses, total, winrate,
+    season: (CONFIG.SEASON_LABEL || shortSeason(rating.rating?.name) || 'TEMPORADA ACTUAL').toUpperCase(),
     region: regionLabel(p.favRegion),
-    low: Number(rankObj.minPoints ?? NaN), high: Number(rankObj.maxPoints ?? NaN),
+    low:  Number(rankObj.ratingMin ?? NaN),
+    high: Number(rankObj.ratingMax ?? NaN),
   };
 }
 
@@ -506,13 +516,20 @@ function render(d) {
   $('p-name').textContent = d.name;
   setEmblem(d.tier);
 
+  // Barra = progreso dentro de la división actual (rango real de pred.gg). Paragon = barra llena.
   const lo = isNaN(d.low) ? t.min : d.low, hi = isNaN(d.high) ? t.max : d.high;
-  const pct = Math.max(5, Math.min(100, ((d.vp - lo) / Math.max(1, hi - lo)) * 100));
+  const pct = d.tier === 'PARAGON' ? 100
+    : Math.max(5, Math.min(100, ((d.vp - lo) / Math.max(1, hi - lo)) * 100));
   $('bar-fill').style.width = pct + '%';
 
-  $('sl-winrate').innerHTML = `<span>${d.winrate}% Winrate</span><span class="sub-stat">${d.wins}W - ${d.losses}L</span>`;
-  $('sl-rank').innerHTML    = `<span class="accent">${t.label}</span><span class="sub-stat">${d.vp.toLocaleString()} VP</span>`;
-  $('sl-season').innerHTML  = `<span>${d.season}</span><span class="sub-stat">${d.total} Partidas</span>`;
+  // Si pred.gg no entregó estadísticas, muestra guiones en vez de un falso 0%
+  const wr  = d.hasStats ? d.winrate + '%' : '—%';
+  const wl  = d.hasStats ? `${d.wins}W - ${d.losses}L` : '—W - —L';
+  const tot = d.hasStats ? d.total : '—';
+
+  $('sl-winrate').innerHTML = `<span>${wr} Winrate</span><span class="sub-stat">${wl}</span>`;
+  $('sl-rank').innerHTML    = `<span class="accent">${t.label}${d.division ? ' ' + d.division : ''}</span><span class="sub-stat">${d.vp.toLocaleString()} VP</span>`;
+  $('sl-season').innerHTML  = `<span>${d.season}</span><span class="sub-stat">${tot} Partidas</span>`;
   $('sl-region').innerHTML  = `<span>Región ${d.region}</span>`;
 }
 
